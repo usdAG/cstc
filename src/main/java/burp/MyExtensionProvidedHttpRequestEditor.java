@@ -41,7 +41,7 @@ public class MyExtensionProvidedHttpRequestEditor implements ExtensionProvidedHt
         this.toolType = creationContext.toolSource().toolType();
         requestEditor = api.userInterface().createHttpRequestEditor(EditorOptions.READ_ONLY);
 
-        this.reapplyTimer = new Timer(REAPPLY_INTERVAL_MS, event -> {
+        this.reapplyTimer = BurpUtils.getInstance().getBackgroundResources().createSwingTimer(REAPPLY_INTERVAL_MS, event -> {
             if (shouldRefreshVisibleEditor()) {
                 reapplyRecipe();
             }

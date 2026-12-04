@@ -25,7 +25,8 @@ public class CstcContextMenuItemsProvider implements ContextMenuItemsProvider {
     private MontoyaApi api;
     private View view;
 
-    private Timer timer = new Timer();
+    private final BackgroundResources resources = BurpUtils.getInstance().getBackgroundResources();
+    private final Timer timer = resources.createTimer("CSTC Context Menu");
 
     public CstcContextMenuItemsProvider(MontoyaApi api, View view)
     {
@@ -102,6 +103,9 @@ public class CstcContextMenuItemsProvider implements ContextMenuItemsProvider {
     }
 
     private void highlightExtensionName() {
+        if (resources.isClosed()) {
+            return;
+        }
         TimerTask task = new TimerTask() {
 
         @Override
@@ -118,13 +122,16 @@ public class CstcContextMenuItemsProvider implements ContextMenuItemsProvider {
         for(int i = 0; i < parentTabbedPane.getTabCount(); i++) {
             if(parentTabbedPane.getTitleAt(i).contains("CSTC")) {
                 parentTabbedPane.setForegroundAt(i, new Color(0xff6633));
-                timer.schedule(task, 3000);
+                resources.schedule(timer, task, 3000);
                 return;
             }
         }     
     }
 
     private void resetHighlighting() {
+        if (resources.isClosed()) {
+            return;
+        }
         JTabbedPane parentTabbedPane = (JTabbedPane) BurpUtils.getInstance().getView().getParent();
         for(int i = 0; i < parentTabbedPane.getTabCount(); i++) {
             if(parentTabbedPane.getTitleAt(i).contains("CSTC")) {

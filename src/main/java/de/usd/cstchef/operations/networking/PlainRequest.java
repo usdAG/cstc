@@ -3,7 +3,6 @@ package de.usd.cstchef.operations.networking;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -12,6 +11,7 @@ import javax.swing.JCheckBox;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 import burp.BurpUtils;
+import burp.BackgroundResources;
 import burp.api.montoya.MontoyaApi;
 import burp.api.montoya.core.ByteArray;
 import burp.api.montoya.http.HttpService;
@@ -38,14 +38,11 @@ public class PlainRequest extends Operation {
         int timeoutSeconds = (Integer) timeoutSecondsSpinner.getValue();
 
         Callable<HttpRequestResponse> runnable = new PlainRequestRunnable(input, service, api);
-        ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
-            Thread thread = new Thread(task, "CSTC Plain Request");
-            thread.setDaemon(true);
-            return thread;
-        });
+        BackgroundResources resources = BurpUtils.getInstance().getBackgroundResources();
+        ExecutorService executor = resources.createExecutor("CSTC Plain Request");
 
         try {
-            Future<HttpRequestResponse> future = executor.submit(runnable);
+            Future<HttpRequestResponse> future = resources.submit(executor, runnable);
             HttpRequestResponse result = future.get(timeoutSeconds, TimeUnit.SECONDS);
             if (result == null || result.response() == null) {
                 throw new IllegalStateException("No response received.");
@@ -61,7 +58,7 @@ public class PlainRequest extends Operation {
             }
             throw e;
         } finally {
-            executor.shutdownNow();
+            resources.releaseExecutor(executor);
         }
     }
 

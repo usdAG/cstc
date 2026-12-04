@@ -1,5 +1,7 @@
 package de.usd.cstchef.operations;
 
+import burp.BurpUtils;
+
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -373,7 +375,7 @@ public abstract class Operation extends JPanel {
 
     private void installHelpPopup(JButton helpBtn, String helpText) {
         helpBtn.setToolTipText(null);
-        this.helpHideTimer = new Timer(200, e -> hideHelpPopup());
+        this.helpHideTimer = BurpUtils.getInstance().getBackgroundResources().createSwingTimer(200, e -> hideHelpPopup());
         this.helpHideTimer.setRepeats(false);
 
         helpBtn.addActionListener(e -> SwingUtilities.invokeLater(() -> showHelpPopup(helpBtn, helpText)));
@@ -823,7 +825,7 @@ public abstract class Operation extends JPanel {
             this.setMinimumSize(new Dimension(SIZE, SIZE));
             this.setMaximumSize(new Dimension(SIZE, SIZE));
             this.setVisible(false);
-            this.timer = new Timer(80, e -> {
+            this.timer = BurpUtils.getInstance().getBackgroundResources().createSwingTimer(80, e -> {
                 angle = (angle + 30) % 360;
                 repaint();
             });

@@ -111,6 +111,7 @@ public class View extends JPanel {
 
     public void clearRecipePanels() {
         for (RecipePanel recipePanel : recipePanels) {
+            recipePanel.dispose();
             BurpUtils.getInstance().getFilterState().removeRecipePanel(recipePanel.getRecipeName(), recipePanel.getOperation());
         }
         recipePanels.clear();
@@ -120,6 +121,7 @@ public class View extends JPanel {
 
     public void removeRecipePanel(int i) {
         RecipePanel recipePanel = recipePanels.remove(i);
+        recipePanel.dispose();
         BurpUtils.getInstance().getFilterState().removeRecipePanel(recipePanel.getRecipeName(), recipePanel.getOperation());
         RequestFilterDialog.getInstance().updateFilterSettings();
         updateInactiveWarnings();

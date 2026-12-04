@@ -11,6 +11,7 @@ public class BurpUtils {
     private MontoyaApi api;
     private View view;
     private FilterState filterState;
+    private BackgroundResources backgroundResources = new BackgroundResources();
 
     public static BurpUtils getInstance() {
         if (BurpUtils.instance == null) {
@@ -23,6 +24,8 @@ public class BurpUtils {
     }
 
     public void init(MontoyaApi api) {
+        this.backgroundResources.close();
+        this.backgroundResources = new BackgroundResources();
         this.api = api;
         this.filterState = new FilterState();
     }
@@ -40,6 +43,10 @@ public class BurpUtils {
 
     public View getView(){
         return view;
+    }
+
+    public BackgroundResources getBackgroundResources() {
+        return backgroundResources;
     }
 
     public FilterState getFilterState(){

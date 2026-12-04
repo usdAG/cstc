@@ -26,9 +26,8 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.TreeMap;
 import java.util.UUID;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicLong;
 
 import javax.swing.ImageIcon;
@@ -57,6 +56,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import burp.BurpUtils;
+import burp.BackgroundResources;
 import burp.CstcMessageEditorController;
 import burp.Logger;
 import burp.api.montoya.core.BurpSuiteEdition;
@@ -79,11 +79,8 @@ import de.usd.cstchef.view.ui.TextChangedListener;
 
 public class RecipePanel extends JPanel implements ChangeListener {
 
-    private static final ExecutorService UI_BAKE_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "CSTC UI Bake");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private final BackgroundResources resources = BurpUtils.getInstance().getBackgroundResources();
+    private volatile boolean disposed;
 
     private static final Path FIRST_LAUNCH_MARKER = Paths.get(System.getProperty("user.home"), ".config", ".cstc");
     private static final boolean SHOULD_INITIALIZE_DEFAULT_EXAMPLES = initializeDefaultExamplesFlag();
@@ -924,6 +921,10 @@ public class RecipePanel extends JPanel implements ChangeListener {
             List<Operation> operationList = ((RecipeStepPanel)operationLine).getOperations();
             for(int i = 0; i < operationList.size(); i++) {
 
+                if (disposed || resources.isClosed() || Thread.currentThread().isInterrupted()) {
+                    return result;
+                }
+
                 Operation op = operationList.get(i);
                 if (op.isDisabled()) {
                     continue;
@@ -972,20 +973,26 @@ public class RecipePanel extends JPanel implements ChangeListener {
         return result;
     }
 
-    private void bake(boolean spamProtection) {
+    private synchronized void bake(boolean spamProtection) {
+        if (disposed || resources.isClosed()) {
+            return;
+        }
         int threshold = spamProtection ? this.bakeThreshold : 0;
         if (this.bakeTimer != null) {
             this.bakeTimer.stop();
         }
 
-        this.bakeTimer = new Timer(threshold, event -> {
+        this.bakeTimer = resources.createSwingTimer(threshold, event -> {
             scheduleUiBake();
         });
         this.bakeTimer.setRepeats(false);
         this.bakeTimer.start();
     }
 
-    private void scheduleUiBake() {
+    private synchronized void scheduleUiBake() {
+        if (disposed || resources.isClosed()) {
+            return;
+        }
         long bakeGeneration = this.uiBakeGeneration.incrementAndGet();
         HttpRequest inputRequest = inputText.getRequest();
         ByteArray input = inputRequest == null ? inputText.getContents() : inputRequest.toByteArray();
@@ -997,30 +1004,37 @@ public class RecipePanel extends JPanel implements ChangeListener {
             this.currentUiBake.cancel(true);
         }
 
-        this.currentUiBake = UI_BAKE_EXECUTOR.submit(() -> {
-            ByteArray result;
-            TreeMap<String, ByteArray> variables;
-            VariableStore store = VariableStore.getInstance();
+        try {
+            this.currentUiBake = resources.submit(resources.getUiBakeExecutor(), () -> {
+                ByteArray result;
+                TreeMap<String, ByteArray> variables;
+                VariableStore store = VariableStore.getInstance();
 
-            try {
-                store.lock();
-                result = doBake(input, requestToResponse, updateContentLength);
-                variables = store.getVariables();
-            } catch (Throwable e) {
-                Logger.getInstance().err("Could not bake recipe '" + recipeName + "': " + e.getMessage());
-                return;
-            } finally {
-                store.unlock();
-            }
-
-            SwingUtilities.invokeLater(() -> {
-                if (bakeGeneration != uiBakeGeneration.get()) {
-                    return;
+                try {
+                    store.lock();
+                    result = doBake(input, requestToResponse, updateContentLength);
+                    variables = store.getVariables();
+                } catch (Throwable e) {
+                    Logger.getInstance().err("Could not bake recipe '" + recipeName + "': " + e.getMessage());
+                    return null;
+                } finally {
+                    store.unlock();
                 }
 
-                applyBakeResult(result, variables, currentOperation);
+                SwingUtilities.invokeLater(() -> {
+                    if (disposed || resources.isClosed() || bakeGeneration != uiBakeGeneration.get()) {
+                        return;
+                    }
+
+                    applyBakeResult(result, variables, currentOperation);
+                });
+                return null;
             });
-        });
+        } catch (RejectedExecutionException e) {
+            if (!resources.isClosed()) {
+                throw e;
+            }
+        }
     }
 
     private void applyBakeResult(ByteArray result, TreeMap<String, ByteArray> variables, BurpOperation currentOperation) {
@@ -1059,12 +1073,15 @@ public class RecipePanel extends JPanel implements ChangeListener {
         }
     }
 
-    private void startAutoBakeTimer(int milliseconds) {
+    private synchronized void startAutoBakeTimer(int milliseconds) {
+        if (disposed || resources.isClosed()) {
+            return;
+        }
         if(autoBakeTimer != null) {
             autoBakeTimer.stop();
         }
 
-        autoBakeTimer = new Timer(milliseconds, event -> {
+        autoBakeTimer = resources.createSwingTimer(milliseconds, event -> {
             if (inputText.isModified()) {
                 autoBake();
             }
@@ -1078,6 +1095,20 @@ public class RecipePanel extends JPanel implements ChangeListener {
             return;
         }
         this.bake(true);
+    }
+
+    public synchronized void dispose() {
+        disposed = true;
+        uiBakeGeneration.incrementAndGet();
+        if (bakeTimer != null) {
+            bakeTimer.stop();
+        }
+        if (autoBakeTimer != null) {
+            autoBakeTimer.stop();
+        }
+        if (currentUiBake != null) {
+            currentUiBake.cancel(true);
+        }
     }
 
     private void saveRecipe() {

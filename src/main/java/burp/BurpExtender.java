@@ -22,6 +22,21 @@ public class BurpExtender implements BurpExtension {
     @Override
     public void initialize(MontoyaApi api) {
         BurpUtils.getInstance().init(api);
+        BackgroundResources resources = BurpUtils.getInstance().getBackgroundResources();
+        api.extension().registerUnloadingHandler(() -> {
+            resources.close();
+            if (view != null) {
+                for (int i = 0; i < view.getNumOfRecipePanels(); i++) {
+                    RecipePanel panel = view.getRecipePanelAtIndex(i);
+                    panel.dispose();
+                    try {
+                        panel.saveInput();
+                    } catch (Exception e) {
+                        Logger.getInstance().err("Could not save input during unload: " + e.getMessage());
+                    }
+                }
+            }
+        });
         this.view = new View();
         BurpUtils.getInstance().setView(view);
         api.extension().setName(extensionName);
@@ -44,11 +59,6 @@ public class BurpExtender implements BurpExtension {
         for (int i = 0; i < view.getNumOfRecipePanels(); i++) {
             view.getRecipePanelAtIndex(i).saveInput();
         }
-        api.extension().registerUnloadingHandler(() -> {
-            for (int i = 0; i < view.getNumOfRecipePanels(); i++) {
-                view.getRecipePanelAtIndex(i).saveInput();
-            }
-        });
         view.updateInactiveWarnings();
     }
 
