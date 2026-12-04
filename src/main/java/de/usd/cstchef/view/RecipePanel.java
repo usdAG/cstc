@@ -166,7 +166,7 @@ public class RecipePanel extends JPanel implements ChangeListener {
 
         // create input panel
         JPanel inputPanel = new JPanel(new BorderLayout());
-        inputText = new BurpEditorWrapper(controllerOrig, operation, true);
+        inputText = new BurpEditorWrapper(controllerOrig, operation, true, this::getPersistedInputKey);
         inputPanel.add(inputText.uiComponent(), BorderLayout.CENTER);
 
         /* 
@@ -465,6 +465,7 @@ public class RecipePanel extends JPanel implements ChangeListener {
 
         startAutoBakeTimer(1000);
         initializeDefaultExample();
+        inputText.setInputRestoredTrue();
     }
 
     private void initializeDefaultExample() {
@@ -730,6 +731,10 @@ public class RecipePanel extends JPanel implements ChangeListener {
             inputText.setContents(ByteArray.byteArray(input));
         }
         inputText.setInputRestoredTrue();
+    }
+
+    public void saveInput() {
+        inputText.persistCurrentInput();
     }
 
     public void restoreState(String jsonState) throws IOException, ClassNotFoundException, InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException {

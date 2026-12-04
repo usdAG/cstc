@@ -39,6 +39,16 @@ public class BurpExtender implements BurpExtension {
             restoreRecipe(persistence);
             restoreFilterState(persistence);
         }
+        // Save IDs only after restoring the old panel list, so input keys remain stable.
+        view.saveRecipePanelChanges();
+        for (int i = 0; i < view.getNumOfRecipePanels(); i++) {
+            view.getRecipePanelAtIndex(i).saveInput();
+        }
+        api.extension().registerUnloadingHandler(() -> {
+            for (int i = 0; i < view.getNumOfRecipePanels(); i++) {
+                view.getRecipePanelAtIndex(i).saveInput();
+            }
+        });
         view.updateInactiveWarnings();
     }
 

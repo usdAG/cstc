@@ -1,15 +1,12 @@
 package de.usd.cstchef.view;
 
 import java.awt.Component;
-import java.awt.Container;
+import java.util.Arrays;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.SwingUtilities;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import javax.swing.text.BadLocationException;
 
 import burp.BurpUtils;
 import burp.CstcMessageEditorController;
@@ -22,7 +19,6 @@ import burp.api.montoya.ui.editor.Editor;
 import burp.api.montoya.ui.editor.HttpRequestEditor;
 import burp.api.montoya.ui.editor.HttpResponseEditor;
 import burp.api.montoya.ui.editor.RawEditor;
-import de.usd.cstchef.Utils;
 import de.usd.cstchef.view.filter.FilterState.BurpOperation;
 
 public class BurpEditorWrapper implements HttpRequestEditor, HttpResponseEditor, RawEditor{
@@ -34,8 +30,9 @@ public class BurpEditorWrapper implements HttpRequestEditor, HttpResponseEditor,
     private Editor burpEditor;
     private ByteArray lastContent;
     private ByteArray requestToResponse;
-    private boolean isChangedViaContextMenu = false;
     private boolean isInputRestored = false;
+    private boolean isInputEditor;
+    private Supplier<String> persistenceKey;
 
     private boolean hasRawEditor() {
         return burpEditor instanceof RawEditor;
@@ -49,35 +46,22 @@ public class BurpEditorWrapper implements HttpRequestEditor, HttpResponseEditor,
         return burpEditor instanceof HttpResponseEditor;
     }
 
-    private void setEditorText(ByteArray contents) {
-        if (fallbackMode) {
-            fallbackArea.setText(contents.toString());
-            return;
-        }
-
-        JTextArea textArea = findTextAreaComponent(burpEditor.uiComponent());
-        if (textArea != null) {
-            textArea.setText(contents.toString());
-        }
-    }
-
-    private void persistInput(DocumentEvent e, JTextArea textArea) {
-        try {
-            RecipePanel recipePanel = (RecipePanel) SwingUtilities.getAncestorOfClass(RecipePanel.class, textArea);
-            String persistenceKey = recipePanel != null ? recipePanel.getPersistedInputKey() : operation + "-Input";
-            api.persistence().extensionData().setString(persistenceKey, e.getDocument().getText(0, e.getDocument().getLength()));
-            isInputRestored = true;
-            if(!isChangedViaContextMenu) {
-                requestToResponse = null;
-            }
-        } catch (BadLocationException e1) {
-            return;
+    public void persistCurrentInput() {
+        if (isInputEditor && isInputRestored) {
+            api.persistence().extensionData().setString(persistenceKey.get(), getContents().toString());
         }
     }
 
     public BurpEditorWrapper(CstcMessageEditorController controller, BurpOperation operation, Boolean isInputEditor){
+        this(controller, operation, isInputEditor, () -> operation + "-Input");
+    }
+
+    public BurpEditorWrapper(CstcMessageEditorController controller, BurpOperation operation, Boolean isInputEditor,
+            Supplier<String> persistenceKey){
         this.api = BurpUtils.getInstance().getApi();
         this.operation = operation;
+        this.isInputEditor = isInputEditor;
+        this.persistenceKey = persistenceKey;
         this.lastContent = ByteArray.byteArray("");
         if (BurpUtils.inBurp()) {
             switch(operation){
@@ -91,33 +75,11 @@ public class BurpEditorWrapper implements HttpRequestEditor, HttpResponseEditor,
             this.fallbackArea = new JTextArea();
             fallbackMode = true;
         }
-
-        Component component = fallbackMode ? fallbackArea : burpEditor.uiComponent();
-        JTextArea textArea = isInputEditor ? findTextAreaComponent(component) : null;
-
-        if(textArea != null) {
-            textArea.getDocument().addDocumentListener(new DocumentListener() {
-
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    persistInput(e, textArea);
-                }
-
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    persistInput(e, textArea);
-                }
-
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    persistInput(e, textArea);
-                }
-            });
-        }
     }
 
     public void setInputRestoredTrue() {
         this.isInputRestored = true;
+        this.lastContent = getContents().copy();
     }
 
     public ByteArray getRequestToResponse() {
@@ -150,27 +112,18 @@ public class BurpEditorWrapper implements HttpRequestEditor, HttpResponseEditor,
 
     @Override
     public void setContents(ByteArray contents) {
-        isChangedViaContextMenu = true;
-        this.lastContent = contents;
-
-        if(contents.length() == 0) {
-            isChangedViaContextMenu = false;
-            return;
-        }
-
         if (fallbackMode) {
             fallbackArea.setText(contents.toString());
         }
         else if(hasRawEditor()) {
             ((RawEditor)burpEditor).setContents(contents);
         }
-        else if(hasRequestEditor() && Utils.isHttpRequest(contents))
+        else if(hasRequestEditor())
             ((HttpRequestEditor)burpEditor).setRequest(HttpRequest.httpRequest(contents));
-        else if(hasResponseEditor() && Utils.isHttpResponse(contents))
+        else if(hasResponseEditor())
             ((HttpResponseEditor)burpEditor).setResponse(HttpResponse.httpResponse(contents));
-        else
-            setEditorText(contents);
-        isChangedViaContextMenu = false;
+        this.lastContent = getContents().copy();
+        persistCurrentInput();
     }
 
     @Override
@@ -185,14 +138,13 @@ public class BurpEditorWrapper implements HttpRequestEditor, HttpResponseEditor,
 
     @Override
     public void setResponse(HttpResponse response) {
-        isChangedViaContextMenu = true;
         if (fallbackMode) {
             fallbackArea.setText(response.toString());
         } else {
-            this.lastContent = response.toByteArray();
             ((HttpResponseEditor)burpEditor).setResponse(response);
         }
-        isChangedViaContextMenu = false;
+        this.lastContent = getContents().copy();
+        persistCurrentInput();
     }
 
     @Override
@@ -207,14 +159,13 @@ public class BurpEditorWrapper implements HttpRequestEditor, HttpResponseEditor,
 
     @Override
     public void setRequest(HttpRequest request) {
-        isChangedViaContextMenu = true;
         if (fallbackMode) {
             fallbackArea.setText(request.toString());
         } else {
-            this.lastContent = request.toByteArray();
             ((HttpRequestEditor)burpEditor).setRequest(request);
         }
-        isChangedViaContextMenu = false;
+        this.lastContent = getContents().copy();
+        persistCurrentInput();
     }
 
     @Override
@@ -231,9 +182,14 @@ public class BurpEditorWrapper implements HttpRequestEditor, HttpResponseEditor,
 
     @Override
     public boolean isModified() {
-        boolean result = this.getContents().equals(lastContent);
-        lastContent = this.getContents();
-        return !result;
+        ByteArray contents = getContents();
+        boolean modified = !Arrays.equals(contents.getBytes(), lastContent.getBytes());
+        if (modified && isInputEditor && isInputRestored) {
+            requestToResponse = null;
+            persistCurrentInput();
+        }
+        lastContent = contents.copy();
+        return modified;
     }
 
     @Override
@@ -255,21 +211,6 @@ public class BurpEditorWrapper implements HttpRequestEditor, HttpResponseEditor,
             return inputScrollPane;
         }
         return burpEditor.uiComponent();
-    }
-
-    /* Find JTextArea of the Editor to attach the DocumentListener to */
-    private JTextArea findTextAreaComponent(Component component) {
-        if (component instanceof JTextArea) {
-            return (JTextArea) component;
-        } else if (component instanceof Container) {
-            for (Component child : ((Container) component).getComponents()) {
-                JTextArea result = findTextAreaComponent(child);
-                if (result != null) {
-                    return result;
-                }
-            }
-        }
-        return null;
     }
 
     @Override
