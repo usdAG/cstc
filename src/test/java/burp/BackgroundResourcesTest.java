@@ -18,6 +18,28 @@ import org.junit.Test;
 
 public class BackgroundResourcesTest {
     @Test
+    public void oneShotSwingTimerRunsOnEdtAndStopsAfterCallback() throws Exception {
+        try (BackgroundResources resources = new BackgroundResources()) {
+            CountDownLatch fired = new CountDownLatch(1);
+            AtomicInteger edtCalls = new AtomicInteger();
+            Timer timer = resources.createSwingTimer(10, event -> {
+                if (SwingUtilities.isEventDispatchThread()) {
+                    edtCalls.incrementAndGet();
+                }
+                fired.countDown();
+            });
+            SwingUtilities.invokeAndWait(() -> {
+                timer.setRepeats(false);
+                timer.restart();
+            });
+
+            assertTrue(fired.await(5, TimeUnit.SECONDS));
+            SwingUtilities.invokeAndWait(() -> assertFalse(timer.isRunning()));
+            assertEquals(1, edtCalls.get());
+        }
+    }
+
+    @Test
     public void unloadStopsTimersAndPreventsRestartsAndQueuedCallbacks() throws Exception {
         try (BackgroundResources resources = new BackgroundResources()) {
             AtomicInteger calls = new AtomicInteger();

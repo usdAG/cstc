@@ -6,13 +6,12 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Timer;
-import java.util.TimerTask;
 
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
 import burp.api.montoya.MontoyaApi;
 import burp.api.montoya.ui.contextmenu.ContextMenuEvent;
@@ -26,12 +25,13 @@ public class CstcContextMenuItemsProvider implements ContextMenuItemsProvider {
     private View view;
 
     private final BackgroundResources resources = BurpUtils.getInstance().getBackgroundResources();
-    private final Timer timer = resources.createTimer("CSTC Context Menu");
+    private final Timer timer = resources.createSwingTimer(3000, event -> resetHighlighting());
 
     public CstcContextMenuItemsProvider(MontoyaApi api, View view)
     {
         this.api = api;
         this.view = view;
+        timer.setRepeats(false);
     }
 
     @Override
@@ -103,26 +103,21 @@ public class CstcContextMenuItemsProvider implements ContextMenuItemsProvider {
     }
 
     private void highlightExtensionName() {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(this::highlightExtensionName);
+            return;
+        }
         if (resources.isClosed()) {
             return;
         }
-        TimerTask task = new TimerTask() {
-
-        @Override
-        public void run() {
-            SwingUtilities.invokeLater(new Runnable() {
-                public void run(){
-                    resetHighlighting();
-                }
-            });
+        if (!(view.getParent() instanceof JTabbedPane)) {
+            return;
         }
-        
-        };
-        JTabbedPane parentTabbedPane = (JTabbedPane) BurpUtils.getInstance().getView().getParent();
+        JTabbedPane parentTabbedPane = (JTabbedPane) view.getParent();
         for(int i = 0; i < parentTabbedPane.getTabCount(); i++) {
             if(parentTabbedPane.getTitleAt(i).contains("CSTC")) {
                 parentTabbedPane.setForegroundAt(i, new Color(0xff6633));
-                resources.schedule(timer, task, 3000);
+                timer.restart();
                 return;
             }
         }     
@@ -132,7 +127,10 @@ public class CstcContextMenuItemsProvider implements ContextMenuItemsProvider {
         if (resources.isClosed()) {
             return;
         }
-        JTabbedPane parentTabbedPane = (JTabbedPane) BurpUtils.getInstance().getView().getParent();
+        if (!(view.getParent() instanceof JTabbedPane)) {
+            return;
+        }
+        JTabbedPane parentTabbedPane = (JTabbedPane) view.getParent();
         for(int i = 0; i < parentTabbedPane.getTabCount(); i++) {
             if(parentTabbedPane.getTitleAt(i).contains("CSTC")) {
                 parentTabbedPane.setForegroundAt(i, new Color(0x000000));
