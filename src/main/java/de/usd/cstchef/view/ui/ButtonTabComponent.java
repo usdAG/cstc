@@ -3,6 +3,7 @@ package de.usd.cstchef.view.ui;
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicButtonUI;
 
+import burp.BurpUtils;
 import de.usd.cstchef.view.RecipePanel;
 import de.usd.cstchef.view.View;
 import de.usd.cstchef.view.filter.FilterState.BurpOperation;
@@ -40,7 +41,8 @@ public class ButtonTabComponent extends JPanel {
                 super.mouseClicked(e);
                 int index = pane.indexOfTabComponent(ButtonTabComponent.this);
                 if(e.getClickCount() == 2) {
-                    String newName = JOptionPane.showInputDialog("New name: ");
+                    String newName = JOptionPane.showInputDialog(
+                            BurpUtils.getInstance().getApi().userInterface().swingUtils().suiteFrame(), "New name: ");
                     if(newName != null && !newName.isBlank()) {
                         view.getRecipePanelAtIndex(index).setRecipeName(newName);
                         label.setText(newName);

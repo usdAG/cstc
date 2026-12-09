@@ -74,7 +74,8 @@ public class View extends JPanel {
         Object[] options = { "Close" };
         JMenuItem openFilterDialogItem = new JMenuItem("Filter Dialog");
         openFilterDialogItem.addActionListener(e -> {
-            JOptionPane.showOptionDialog(null, RequestFilterDialog.getInstance(), "Request Filter",
+            JOptionPane.showOptionDialog(BurpUtils.getInstance().getApi().userInterface().swingUtils().suiteFrame(),
+                    RequestFilterDialog.getInstance(), "Request Filter",
                     JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
 
             if (!BurpUtils.getInstance().getApi().burpSuite().version().edition()
