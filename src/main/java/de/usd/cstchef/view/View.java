@@ -23,6 +23,7 @@ import burp.Logger;
 import burp.api.montoya.core.BurpSuiteEdition;
 import burp.api.montoya.persistence.PersistedList;
 import burp.api.montoya.persistence.PersistedObject;
+import burp.api.montoya.ui.hotkey.HotKey;
 import de.usd.cstchef.view.filter.FilterState;
 import de.usd.cstchef.view.filter.FilterState.BurpOperation;
 import de.usd.cstchef.view.ui.ButtonTabComponent;
@@ -86,6 +87,8 @@ public class View extends JPanel {
         defaultMenuForeground = cstcMenu.getForeground();
 
         BurpUtils.getInstance().getApi().userInterface().menuBar().registerMenu(cstcMenu);
+        BurpUtils.getInstance().getApi().userInterface().registerHotKeyHandler(
+                HotKey.hotKey("Open Filter Dialog", "Ctrl+Shift+F"), event -> openFilterDialogItem.doClick());
     }
 
     public JTabbedPane getTabbedPane() {

@@ -65,8 +65,6 @@ import burp.api.montoya.http.message.HttpRequestResponse;
 import burp.api.montoya.http.message.requests.HttpRequest;
 import burp.api.montoya.http.message.responses.HttpResponse;
 import burp.api.montoya.persistence.PersistedObject;
-import burp.api.montoya.ui.hotkey.HotKey;
-import burp.api.montoya.ui.hotkey.HotKeyHandler;
 import de.usd.cstchef.Utils;
 import de.usd.cstchef.Utils.MessageType;
 import de.usd.cstchef.VariableStore;
@@ -112,8 +110,6 @@ public class RecipePanel extends JPanel implements ChangeListener {
 
     private static ImageIcon plusIcon = new ImageIcon(Operation.class.getResource("/plus.png"));
     private static ImageIcon minusIcon = new ImageIcon(Operation.class.getResource("/minus.png"));
-
-    private static boolean filterDialogHotKeyRegistered = false;
 
     private JButton filters = new JButton("Filter");
 
@@ -259,13 +255,7 @@ public class RecipePanel extends JPanel implements ChangeListener {
             }
         });
 
-        if(!RecipePanel.filterDialogHotKeyRegistered){
-            HotKey hotKey = HotKey.hotKey("Open Filter Dialog", "Ctrl+Shift+F");
-            HotKeyHandler handler = event -> filters.doClick();
-            BurpUtils.getInstance().getApi().userInterface().registerHotKeyHandler(hotKey, handler);
-            filters.setToolTipText("Hotkey from within a message editor: Ctrl + Shift + F");
-            RecipePanel.filterDialogHotKeyRegistered = true;
-        }        
+        filters.setToolTipText("Hotkey from within a message editor: Ctrl + Shift + F");
 
         bakeButton.setEnabled(!autoBake);
         controlsPanel.add(bakeButton);
