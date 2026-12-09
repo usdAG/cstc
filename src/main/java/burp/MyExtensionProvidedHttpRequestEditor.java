@@ -17,6 +17,7 @@ import de.usd.cstchef.view.filter.FilterState;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.awt.*;
+import java.awt.event.HierarchyEvent;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -46,7 +47,23 @@ public class MyExtensionProvidedHttpRequestEditor implements ExtensionProvidedHt
                 reapplyRecipe();
             }
         });
-        this.reapplyTimer.start();
+        Component editorComponent = requestEditor.uiComponent();
+        editorComponent.addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.DISPLAYABILITY_CHANGED) != 0) {
+                updateReapplyTimer(editorComponent);
+            }
+        });
+        updateReapplyTimer(editorComponent);
+    }
+
+    private void updateReapplyTimer(Component editorComponent)
+    {
+        // Detached editors must not be retained by a running Swing timer.
+        if (editorComponent.isDisplayable()) {
+            reapplyTimer.start();
+        } else {
+            reapplyTimer.stop();
+        }
     }
 
     @Override
