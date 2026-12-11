@@ -142,10 +142,13 @@ public class RecipePanel extends JPanel implements ChangeListener {
         switch(this.operation) {
             case OUTGOING:
                 this.messageType = MessageType.REQUEST;
+                break;
             case INCOMING:
-                this.messageType = MessageType.REQUEST;
+                this.messageType = MessageType.RESPONSE;
+                break;
             case FORMAT:
                 this.messageType = MessageType.RAW;
+                break;
         }
 
         ToolTipManager tooltipManager = ToolTipManager.sharedInstance();
