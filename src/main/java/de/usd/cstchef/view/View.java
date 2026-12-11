@@ -3,8 +3,8 @@ package de.usd.cstchef.view;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.security.Security;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 import javax.swing.JFrame;
@@ -32,7 +32,7 @@ import de.usd.cstchef.view.ui.NotificationMenu;
 
 public class View extends JPanel {
 
-    private ArrayList<RecipePanel> recipePanels = new ArrayList<RecipePanel>();
+    private final List<RecipePanel> recipePanels = new CopyOnWriteArrayList<RecipePanel>();
 
     private JTabbedPane tabbedPane = new JTabbedPane();
 
