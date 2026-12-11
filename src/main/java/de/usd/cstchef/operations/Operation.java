@@ -539,9 +539,12 @@ public abstract class Operation extends JPanel {
     }
 
     protected void addUIElement(String caption, Component comp, boolean notifyChange, String identifier) {
+        this.addUIElement(caption, comp, notifyChange, identifier, Box.createHorizontalBox());
+    }
+
+    protected void addUIElement(String caption, Component comp, boolean notifyChange, String identifier, Box box) {
         comp.setCursor(Cursor.getDefaultCursor());
 
-        Box box = Box.createHorizontalBox();
         box.setAlignmentX(Component.LEFT_ALIGNMENT);
         if (comp instanceof JCheckBox) {
             comp.setBackground(new Color(0, 0, 0, 0));
@@ -550,8 +553,10 @@ public abstract class Operation extends JPanel {
         box.add(lbl);
         box.add(Box.createHorizontalStrut(10));
         box.add(comp);
-        this.contentBox.add(box);
-        this.contentBox.add(Box.createVerticalStrut(10));
+        if (box.getParent() == null) {
+            this.contentBox.add(box);
+            this.contentBox.add(Box.createVerticalStrut(10));
+        }
         if (identifier == null)
             identifier = caption;
         this.uiElements.put(identifier, comp);
