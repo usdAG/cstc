@@ -12,7 +12,7 @@ public final class RecipePanelOrdering {
     private RecipePanelOrdering() {
     }
 
-    /** Returns enabled panels in selection order, breaking ties by their original position. */
+    /** Returns enabled panels in global recipe order, breaking ties by their original position. */
     public static List<RecipePanel> getOrderedRecipePanels(List<RecipePanel> recipePanels,
             FilterState filterState, BurpOperation operation, ToolType toolType) {
         List<OrderedRecipePanel> orderedRecipePanels = new ArrayList<>();

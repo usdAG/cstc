@@ -3,7 +3,6 @@ package de.usd.cstchef.view.filter;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +20,7 @@ public class FilterState implements Serializable{
     private LinkedHashMap<Filter, Boolean> outgoingFilterSettings;
     private LinkedHashMap<String, LinkedHashMap<Filter, Boolean>> incomingRecipeFilterSettings;
     private LinkedHashMap<String, LinkedHashMap<Filter, Boolean>> outgoingRecipeFilterSettings;
+    private List<String> globalRecipeOrder = new ArrayList<>();
 
     public FilterState(LinkedHashMap<Filter, Boolean> incomingFilterSettings,
             LinkedHashMap<Filter, Boolean> outgoingFilterSettings) {
@@ -89,15 +89,8 @@ public class FilterState implements Serializable{
             return;
         }
 
-        if (selected) {
-            filter.setValue(getNextSelectionOrder(operation, toolType));
-            filterMask.put(filter, true);
-            return;
-        }
-
-        filterMask.put(filter, false);
-        filter.setValue(FILTER_DISABLED_ORDER);
-        normalizeRecipeFilterSelectionOrder(operation, toolType);
+        filterMask.put(filter, selected);
+        filter.setValue(selected ? getRecipeOrder(operation, recipePanelName) : FILTER_DISABLED_ORDER);
     }
 
     public int getFilterSelectionOrder(BurpOperation operation, String recipePanelName, ToolType toolType) {
@@ -108,8 +101,57 @@ public class FilterState implements Serializable{
             return FILTER_DISABLED_ORDER;
         }
 
-        normalizeRecipeFilterSelectionOrder(operation, toolType);
-        return filter.getValue();
+        return getRecipeOrder(operation, recipePanelName);
+    }
+
+    /** Returns the one-based global position, including recipes disabled for every tool. */
+    public int getRecipeOrder(BurpOperation operation, String recipePanelName) {
+        synchronizeGlobalRecipeOrder();
+        return globalRecipeOrder.indexOf(recipeOrderKey(operation, recipePanelName)) + 1;
+    }
+
+    /** Moves a recipe globally without changing any tool activation. */
+    public boolean moveRecipe(BurpOperation operation, String recipePanelName, int selectionOrder) {
+        if (operation == BurpOperation.FORMAT) return false;
+        synchronizeGlobalRecipeOrder();
+        String key = recipeOrderKey(operation, recipePanelName);
+        int from = globalRecipeOrder.indexOf(key);
+        if (from < 0 || selectionOrder < 1 || selectionOrder > globalRecipeOrder.size()
+                || from == selectionOrder - 1) return false;
+        globalRecipeOrder.remove(from);
+        globalRecipeOrder.add(selectionOrder - 1, key);
+        return true;
+    }
+
+    public List<String> getGlobalRecipeOrder() {
+        synchronizeGlobalRecipeOrder();
+        return new ArrayList<>(globalRecipeOrder);
+    }
+
+    public void setGlobalRecipeOrder(List<String> globalRecipeOrder) {
+        this.globalRecipeOrder = globalRecipeOrder == null ? new ArrayList<>() : new ArrayList<>(globalRecipeOrder);
+    }
+
+    private String recipeOrderKey(BurpOperation operation, String name) {
+        return operation.name() + ":" + name;
+    }
+
+    private void synchronizeGlobalRecipeOrder() {
+        List<String> knownRecipes = new ArrayList<>();
+        for (BurpOperation operation : Arrays.asList(BurpOperation.OUTGOING, BurpOperation.INCOMING)) {
+            for (String name : getRecipeFilterSettings(operation).keySet()) {
+                knownRecipes.add(recipeOrderKey(operation, name));
+            }
+        }
+        // Older projects have no global order: migrate deterministically from registration order.
+        List<String> normalized = new ArrayList<>();
+        for (String key : globalRecipeOrder) {
+            if (knownRecipes.contains(key) && !normalized.contains(key)) normalized.add(key);
+        }
+        for (String key : knownRecipes) {
+            if (!normalized.contains(key)) normalized.add(key);
+        }
+        globalRecipeOrder = normalized;
     }
 
     public void setFilterMask(LinkedHashMap<Filter, Boolean> incomingFilterMask,
@@ -173,6 +215,7 @@ public class FilterState implements Serializable{
         }
 
         getFilterMask(operation, recipePanelName);
+        synchronizeGlobalRecipeOrder();
     }
 
     public void removeRecipePanel(String recipePanelName, BurpOperation operation) {
@@ -181,6 +224,7 @@ public class FilterState implements Serializable{
         }
 
         getRecipeFilterSettings(operation).remove(recipePanelName);
+        globalRecipeOrder.remove(recipeOrderKey(operation, recipePanelName));
     }
 
     public void renameRecipePanel(String oldRecipePanelName, String newRecipePanelName, BurpOperation operation) {
@@ -189,11 +233,14 @@ public class FilterState implements Serializable{
         }
 
         LinkedHashMap<String, LinkedHashMap<Filter, Boolean>> recipeFilterSettings = getRecipeFilterSettings(operation);
+        synchronizeGlobalRecipeOrder();
+        int index = globalRecipeOrder.indexOf(recipeOrderKey(operation, oldRecipePanelName));
         LinkedHashMap<Filter, Boolean> filterMask = recipeFilterSettings.remove(oldRecipePanelName);
         if (filterMask == null) {
             filterMask = createInitialFilterMask(operation);
         }
         recipeFilterSettings.put(newRecipePanelName, filterMask);
+        if (index >= 0) globalRecipeOrder.set(index, recipeOrderKey(operation, newRecipePanelName));
     }
 
     public LinkedHashMap<String, LinkedHashMap<Filter, Boolean>> getRecipeFilterMasks(BurpOperation operation) {
@@ -315,83 +362,13 @@ public class FilterState implements Serializable{
         return null;
     }
 
-    private int getNextSelectionOrder(BurpOperation operation, ToolType toolType) {
-        normalizeRecipeFilterSelectionOrder(operation, toolType);
-
-        int nextSelectionOrder = 1;
-        for (LinkedHashMap<Filter, Boolean> filterMask : getRecipeFilterSettings(operation).values()) {
-            Filter filter = getFilter(filterMask, toolType);
-            if (filter != null && Boolean.TRUE.equals(filterMask.get(filter))) {
-                nextSelectionOrder = Math.max(nextSelectionOrder, filter.getValue() + 1);
-            }
-        }
-
-        return nextSelectionOrder;
-    }
-
     private void normalizeRecipeFilterSelectionOrders(BurpOperation operation) {
-        for (ToolType toolType : Arrays.asList(
-                ToolType.PROXY,
-                ToolType.REPEATER,
-                ToolType.SCANNER,
-                ToolType.INTRUDER,
-                ToolType.EXTENSIONS,
-                ToolType.SEQUENCER)) {
-            normalizeRecipeFilterSelectionOrder(operation, toolType);
-        }
-    }
-
-    private void normalizeRecipeFilterSelectionOrder(BurpOperation operation, ToolType toolType) {
-        List<FilterOrderEntry> selectedFilters = new ArrayList<FilterOrderEntry>();
-        int recipeIndex = 0;
-
-        for (LinkedHashMap<Filter, Boolean> filterMask : getRecipeFilterSettings(operation).values()) {
-            Filter filter = getFilter(filterMask, toolType);
-            if (filter == null) {
-                recipeIndex++;
-                continue;
+        synchronizeGlobalRecipeOrder();
+        for (Map.Entry<String, LinkedHashMap<Filter, Boolean>> recipe : getRecipeFilterSettings(operation).entrySet()) {
+            int order = globalRecipeOrder.indexOf(recipeOrderKey(operation, recipe.getKey())) + 1;
+            for (Map.Entry<Filter, Boolean> entry : recipe.getValue().entrySet()) {
+                entry.getKey().setValue(Boolean.TRUE.equals(entry.getValue()) ? order : FILTER_DISABLED_ORDER);
             }
-
-            if (Boolean.TRUE.equals(filterMask.get(filter))) {
-                selectedFilters.add(new FilterOrderEntry(filter, filter.getValue(), recipeIndex));
-            } else {
-                filter.setValue(FILTER_DISABLED_ORDER);
-            }
-
-            recipeIndex++;
-        }
-
-        selectedFilters.sort(Comparator
-                .comparingInt(FilterOrderEntry::getSelectionOrder)
-                .thenComparingInt(FilterOrderEntry::getRecipeIndex));
-
-        int normalizedSelectionOrder = 1;
-        for (FilterOrderEntry entry : selectedFilters) {
-            entry.getFilter().setValue(normalizedSelectionOrder++);
-        }
-    }
-
-    private static class FilterOrderEntry {
-        private final Filter filter;
-        private final int selectionOrder;
-        private final int recipeIndex;
-
-        private FilterOrderEntry(Filter filter, int selectionOrder, int recipeIndex) {
-            this.filter = filter;
-            this.selectionOrder = selectionOrder;
-            this.recipeIndex = recipeIndex;
-        }
-
-        private Filter getFilter() {
-            return filter;
-        }
-
-        private int getSelectionOrder() {
-            return selectionOrder;
-        }
-
-        private int getRecipeIndex() {
-            return recipeIndex;
         }
     }
 

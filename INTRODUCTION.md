@@ -20,6 +20,8 @@ Finally, the selection area on the right **(3)** provides an overview of the ini
 
 The CSTC enables HTTP requests and responses to be changed automatically according to the given recipe. The tabs for which the recipes are to be applied are selected using the ```Filter``` button at the top middle of the recipe panel. This opens the pop-up window for selection.
 
+The filter dialog shows separate **Outgoing requests** and **Incoming responses** tables, both visible in the same dialog. Each table contains its own numbered bake order and activation checkboxes for every Burp tool. Drag a recipe using its position or name cell to change the bake order (top to bottom), or use that table's **Move up** / **Move down** buttons. Recipes cannot be dragged between the two tables. Each direction's order applies to every tool; only recipes enabled for the current tool are baked. Disabled recipes can also be reordered, and toggling a checkbox does not change their position. Orders are saved with the filter settings without reordering the main recipe tabs. Previously saved orders retain their relative order within each direction.
+
 
 ### Different Recipes
 
