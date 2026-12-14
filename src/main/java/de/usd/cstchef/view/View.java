@@ -34,6 +34,7 @@ import de.usd.cstchef.view.ui.ButtonType;
 import de.usd.cstchef.view.ui.NotificationMenu;
 import de.usd.cstchef.view.ui.TabDragListener;
 import de.usd.cstchef.view.ui.RecipeTabbedPane;
+import de.usd.cstchef.view.ui.ThemeColors;
 
 public class View extends JPanel {
 
@@ -45,7 +46,6 @@ public class View extends JPanel {
     private String[] recipePanelNames = { "Outgoing Requests", "Incoming Responses", "Formatting" };
 
     private NotificationMenu cstcMenu = new NotificationMenu("CSTC", false);
-    private Color defaultMenuForeground;
 
     public View(){
         this(new FilterState());
@@ -94,7 +94,6 @@ public class View extends JPanel {
         });
 
         cstcMenu.add(openFilterDialogItem);
-        defaultMenuForeground = cstcMenu.getForeground();
 
         BurpUtils.getInstance().getApi().userInterface().menuBar().registerMenu(cstcMenu);
         BurpUtils.getInstance().getApi().userInterface().registerHotKeyHandler(
@@ -217,14 +216,16 @@ public class View extends JPanel {
     }
 
     public Color getColor(BurpOperation operation) {
-        if(operation == BurpOperation.OUTGOING) {
-            return new Color(0, 255, 255, 75);
-        }
-        else if(operation == BurpOperation.INCOMING) {
-            return new Color(255, 95, 31, 75);
-        }
-        else {
-            return new Color(255, 255, 255, 255);
+        return ThemeColors.tabBackground(operation == BurpOperation.OUTGOING, operation == BurpOperation.INCOMING);
+    }
+
+    @Override
+    public void updateUI() {
+        super.updateUI();
+        if (recipePanels != null && tabbedPane != null) {
+            for (int i = 0; i < recipePanels.size(); i++) {
+                tabbedPane.setBackgroundAt(i, getColor(recipePanels.get(i).getOperation()));
+            }
         }
     }
 
@@ -254,7 +255,7 @@ public class View extends JPanel {
 
         cstcMenu.setText("CSTC");
         cstcMenu.setNotificationVisible(filterActive);
-        cstcMenu.setForeground(filterActive ? new Color(0xff6633) : defaultMenuForeground);
+        cstcMenu.setForeground(filterActive ? new Color(0xff6633) : null);
     }
 
     public void preventRaceConditionOnVariables() {

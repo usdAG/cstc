@@ -30,6 +30,7 @@ import javax.swing.event.ChangeListener;
 
 import de.usd.cstchef.operations.*;
 import de.usd.cstchef.view.filter.FilterState.BurpOperation;
+import de.usd.cstchef.view.ui.ThemeColors;
 
 public class RecipeStepPanel extends JPanel {
 
@@ -44,8 +45,8 @@ public class RecipeStepPanel extends JPanel {
     private String comment;
     private JButton commentBtn;
 
-    private static ImageIcon commentIcon = new ImageIcon(Operation.class.getResource("/comment.png"));
-    private static ImageIcon noCommentIcon = new ImageIcon(Operation.class.getResource("/no_comment.png"));
+    private static ImageIcon commentIcon = ThemeColors.icon(Operation.class.getResource("/comment.png"));
+    private static ImageIcon noCommentIcon = ThemeColors.icon(Operation.class.getResource("/no_comment.png"));
 
     public RecipeStepPanel(String title, ChangeListener changelistener, RecipePanel recipePanel) {
         this.changeListener = changelistener;
@@ -58,13 +59,13 @@ public class RecipeStepPanel extends JPanel {
         Box headerBox = Box.createHorizontalBox();
         // add borders
         Border margin = BorderFactory.createEmptyBorder(10, 10, 10, 10);
-        MatteBorder lineBorder = new MatteBorder(0, 0, 2, 0, Color.DARK_GRAY);
+        MatteBorder lineBorder = new MatteBorder(0, 0, 2, 0, ThemeColors.border());
         CompoundBorder border = new CompoundBorder(lineBorder, margin);
         headerBox.setBorder(border);
 
         contentTextField = new JTextField();
         contentTextField.setBorder(null);
-        contentTextField.setBackground(new Color(0, 0, 0, 0));
+        contentTextField.setOpaque(false);
         contentTextField.setText(title);
         contentTextField.addMouseListener(new MouseAdapter() {
             @Override
@@ -121,7 +122,7 @@ public class RecipeStepPanel extends JPanel {
         this.addContraints.fill = GridBagConstraints.HORIZONTAL;
 
         JScrollPane scrollPane = new JScrollPane(operationsLine);
-        scrollPane.setBorder(new MatteBorder(0, 2, 0, 0, Color.DARK_GRAY));
+        scrollPane.setBorder(new MatteBorder(0, 2, 0, 0, ThemeColors.border()));
         scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
@@ -147,6 +148,11 @@ public class RecipeStepPanel extends JPanel {
     public void updateUI() {
         super.updateUI();
         if(operationsLine != null) {
+            ((javax.swing.JComponent) contentTextField.getParent()).setBorder(new CompoundBorder(
+                    new MatteBorder(0, 0, 2, 0, ThemeColors.border()),
+                    BorderFactory.createEmptyBorder(10, 10, 10, 10)));
+            ((JScrollPane) operationsLine.getParent().getParent()).setBorder(
+                    new MatteBorder(0, 2, 0, 0, ThemeColors.border()));
             refreshOperationsView();
         }
     }

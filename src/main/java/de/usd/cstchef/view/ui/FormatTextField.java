@@ -1,7 +1,6 @@
 package de.usd.cstchef.view.ui;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.UnsupportedEncodingException;
@@ -25,7 +24,7 @@ public class FormatTextField extends JPanel implements ActionListener {
 
     public FormatTextField() {
         this.setLayout(new BorderLayout());
-        this.setBackground(new Color(0, 0, 0, 0));
+        this.setOpaque(false);
         this.txtField = new VariableTextField();
         this.formatBox = new JComboBox<>(new String[] { "Raw", "UTF-8", "Hex", "Latin1", "Base64" });
         this.formatBox.addActionListener(this);
@@ -105,7 +104,6 @@ public class FormatTextField extends JPanel implements ActionListener {
         }
         if (this.formatBox.getSelectedItem().equals("Empty")) {
             this.txtField.setEnabled(false);
-            this.txtField.setDisabledTextColor(Color.GRAY);
         } else {
             this.txtField.setEnabled(true);
         }

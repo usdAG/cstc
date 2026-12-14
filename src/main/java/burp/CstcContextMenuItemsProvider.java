@@ -133,7 +133,7 @@ public class CstcContextMenuItemsProvider implements ContextMenuItemsProvider {
         JTabbedPane parentTabbedPane = (JTabbedPane) view.getParent();
         for(int i = 0; i < parentTabbedPane.getTabCount(); i++) {
             if(parentTabbedPane.getTitleAt(i).contains("CSTC")) {
-                parentTabbedPane.setForegroundAt(i, new Color(0x000000));
+                parentTabbedPane.setForegroundAt(i, null);
                 return;
             }
         }

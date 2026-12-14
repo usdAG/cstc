@@ -1,4 +1,6 @@
-package de.usd.cstchef.view; 
+package de.usd.cstchef.view;
+
+import de.usd.cstchef.view.ui.ThemeColors;
 
 import java.awt.Component;
 import java.awt.Dimension;
@@ -31,7 +33,7 @@ import de.usd.cstchef.operations.Operation;
 public class VariablesWindow extends JFrame {
 
     private static VariablesWindow instance;
-    private static ImageIcon deleteVariableIcon = new ImageIcon(Operation.class.getResource("/delete-variable.png"));
+    private static ImageIcon deleteVariableIcon = ThemeColors.icon(Operation.class.getResource("/delete-variable.png"));
 
     public static VariablesWindow getInstance() {
         if (VariablesWindow.instance == null) {

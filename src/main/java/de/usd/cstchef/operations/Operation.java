@@ -73,25 +73,17 @@ import de.usd.cstchef.view.RecipeStepPanel;
 import de.usd.cstchef.view.ui.FormatTextField;
 import de.usd.cstchef.view.ui.VariableTextArea;
 import de.usd.cstchef.view.ui.VariableTextField;
+import de.usd.cstchef.view.ui.ThemeColors;
 
 public abstract class Operation extends JPanel {
 
-    private static Color defaultBgColor = new Color(223, 240, 216);
-    private static Color defaultFontColor = new Color(70, 136, 71);
-    private static Color disabledBgColor = new Color(223, 223, 223);
-    private static Color disabledFontColor = new Color(153, 153, 153);
-    private static Color breakBgColor = new Color(242, 222, 222);
-    private static Color breakFontColor = new Color(185, 74, 72);
-    private static Color errorBgColor = new Color(255, 121, 128);
-    private static Color errorFontColor = new Color(185, 74, 72);
-
-    private static ImageIcon breakIcon = new ImageIcon(Operation.class.getResource("/stop.png"));
-    private static ImageIcon breakIconActive = new ImageIcon(Operation.class.getResource("/stop_active.png"));
-    private static ImageIcon disableIcon = new ImageIcon(Operation.class.getResource("/disable.png"));
-    private static ImageIcon removeIcon = new ImageIcon(Operation.class.getResource("/remove.png"));
-    private static ImageIcon helpIcon = new ImageIcon(Operation.class.getResource("/help.png"));
-    private static ImageIcon commentIcon = new ImageIcon(Operation.class.getResource("/comment.png"));
-    private static ImageIcon noCommentIcon = new ImageIcon(Operation.class.getResource("/no_comment.png"));
+    private static ImageIcon breakIcon = ThemeColors.icon(Operation.class.getResource("/stop.png"));
+    private static ImageIcon breakIconActive = ThemeColors.icon(Operation.class.getResource("/stop_active.png"));
+    private static ImageIcon disableIcon = ThemeColors.icon(Operation.class.getResource("/disable.png"));
+    private static ImageIcon removeIcon = ThemeColors.icon(Operation.class.getResource("/remove.png"));
+    private static ImageIcon helpIcon = ThemeColors.icon(Operation.class.getResource("/help.png"));
+    private static ImageIcon commentIcon = ThemeColors.icon(Operation.class.getResource("/comment.png"));
+    private static ImageIcon noCommentIcon = ThemeColors.icon(Operation.class.getResource("/no_comment.png"));
 
     private NotifyChangeListener notifyChangeListener;
 
@@ -133,7 +125,7 @@ public abstract class Operation extends JPanel {
         this.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
         // set border
         Border margin = BorderFactory.createEmptyBorder(10, 10, 10, 10);
-        MatteBorder lineBorder = new MatteBorder(0, 0, 1, 0, Color.BLACK);
+        MatteBorder lineBorder = new MatteBorder(0, 0, 1, 0, ThemeColors.border());
         CompoundBorder border = new CompoundBorder(lineBorder, margin);
         this.setBorder(border);
 
@@ -160,7 +152,7 @@ public abstract class Operation extends JPanel {
         JButton helpBtn = createIconButton(Operation.helpIcon);
         installHelpPopup(helpBtn, opInfos.description());
         commentBtn = createIconButton(noCommentIcon);
-        loadingIndicator = new LoadingIndicator(defaultFontColor);
+        loadingIndicator = new LoadingIndicator();
         loadingIndicator.setToolTipText("Operation is running");
 
         commentBtn.addActionListener(new ActionListener() {
@@ -433,12 +425,14 @@ public abstract class Operation extends JPanel {
         helpViewer.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
         helpViewer.setEditable(false);
         helpViewer.setOpaque(true);
-        helpViewer.setBackground(Color.WHITE);
+        helpViewer.setBackground(ThemeColors.panelBackground());
+        helpViewer.setForeground(javax.swing.UIManager.getColor("Label.foreground"));
+        helpViewer.setFont(javax.swing.UIManager.getFont("Label.font"));
         helpViewer.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         helpViewer.setCaretPosition(0);
 
         JScrollPane scrollPane = new JScrollPane(helpViewer);
-        scrollPane.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+        scrollPane.setBorder(BorderFactory.createLineBorder(ThemeColors.border()));
         scrollPane.setPreferredSize(new Dimension(620, 420));
         scrollPane.setOpaque(true);
 
@@ -496,29 +490,28 @@ public abstract class Operation extends JPanel {
     }
 
     private void refreshColors() {
-        Color bgColor;
-        Color fontColor;
-        if (this.isDisabled()) {
-            bgColor = Operation.disabledBgColor;
-            fontColor = Operation.disabledFontColor;
-        } else if (this.isError()) {
-            bgColor = Operation.errorBgColor;
-            fontColor = Operation.errorFontColor;
-        } else if (this.isBreakpoint()) {
-            bgColor = Operation.breakBgColor;
-            fontColor = Operation.breakFontColor;
-        } else {
-            bgColor = Operation.defaultBgColor;
-            fontColor = Operation.defaultFontColor;
-        }
+        Color bgColor = ThemeColors.operationBackground(isDisabled(), isError(), isBreakpoint());
+        Color fontColor = ThemeColors.operationForeground(isDisabled(), isError(), isBreakpoint());
 
         this.setBackground(bgColor);
+        this.setForeground(fontColor);
         this.changeFontColor(this, fontColor);
+        if (loadingIndicator != null) loadingIndicator.setForeground(fontColor);
+    }
+
+    @Override
+    public void updateUI() {
+        super.updateUI();
+        if (uiElements != null) {
+            refreshColors();
+            setBorder(new CompoundBorder(new MatteBorder(0, 0, 1, 0, ThemeColors.border()),
+                    BorderFactory.createEmptyBorder(10, 10, 10, 10)));
+        }
     }
 
     private void changeFontColor(Container container, Color color) {
         for (Component comp : container.getComponents()) {
-            if (comp instanceof JLabel || comp.equals(errorArea)) {
+            if (comp instanceof JLabel || comp instanceof JCheckBox || comp.equals(errorArea)) {
                 comp.setForeground(color);
             } else if (comp instanceof Container) {
                 changeFontColor((Container) comp, color);
@@ -547,7 +540,7 @@ public abstract class Operation extends JPanel {
 
         box.setAlignmentX(Component.LEFT_ALIGNMENT);
         if (comp instanceof JCheckBox) {
-            comp.setBackground(new Color(0, 0, 0, 0));
+            ((JCheckBox) comp).setOpaque(false);
         }
         JLabel lbl = new JLabel(caption);
         box.add(lbl);
@@ -698,6 +691,7 @@ public abstract class Operation extends JPanel {
 
     public void setBreakpoint(boolean breakpoint) {
         this.breakpoint = breakpoint;
+        refreshColors();
     }
 
     public boolean isDisabled() {
@@ -718,6 +712,7 @@ public abstract class Operation extends JPanel {
 
     public void setError(boolean error) {
         this.error = error;
+        refreshColors();
     }
 
     public void setOperationSkip(int count) {
@@ -821,11 +816,9 @@ public abstract class Operation extends JPanel {
         private static final int SIZE = 14;
 
         private final Timer timer;
-        private final Color color;
         private int angle;
 
-        private LoadingIndicator(Color color) {
-            this.color = color;
+        private LoadingIndicator() {
             this.setPreferredSize(new Dimension(SIZE, SIZE));
             this.setMinimumSize(new Dimension(SIZE, SIZE));
             this.setMaximumSize(new Dimension(SIZE, SIZE));
@@ -855,7 +848,7 @@ public abstract class Operation extends JPanel {
             Graphics2D g2 = (Graphics2D) g.create();
             try {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(color);
+                g2.setColor(getForeground());
                 Stroke oldStroke = g2.getStroke();
                 g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                 g2.drawArc(2, 2, SIZE - 5, SIZE - 5, angle, 270);

@@ -1,7 +1,6 @@
 package de.usd.cstchef.view;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
@@ -74,6 +73,7 @@ import de.usd.cstchef.operations.setter.HttpJsonSetter;
 import de.usd.cstchef.view.filter.FilterState.BurpOperation;
 import de.usd.cstchef.view.ui.PlaceholderTextField;
 import de.usd.cstchef.view.ui.TextChangedListener;
+import de.usd.cstchef.view.ui.ThemeColors;
 
 public class RecipePanel extends JPanel implements ChangeListener {
 
@@ -105,11 +105,11 @@ public class RecipePanel extends JPanel implements ChangeListener {
 
     private JLabel inactiveWarning;
 
-    private static ImageIcon expandIcon = new ImageIcon(Operation.class.getResource("/expand_all.png"));
-    private static ImageIcon collapseIcon = new ImageIcon(Operation.class.getResource("/collapse_all.png"));
+    private static ImageIcon expandIcon = ThemeColors.icon(Operation.class.getResource("/expand_all.png"));
+    private static ImageIcon collapseIcon = ThemeColors.icon(Operation.class.getResource("/collapse_all.png"));
 
-    private static ImageIcon plusIcon = new ImageIcon(Operation.class.getResource("/plus.png"));
-    private static ImageIcon minusIcon = new ImageIcon(Operation.class.getResource("/minus.png"));
+    private static ImageIcon plusIcon = ThemeColors.icon(Operation.class.getResource("/plus.png"));
+    private static ImageIcon minusIcon = ThemeColors.icon(Operation.class.getResource("/minus.png"));
 
     private JButton filters = new JButton("Filter");
 
@@ -222,7 +222,6 @@ public class RecipePanel extends JPanel implements ChangeListener {
         // create operations panel
         JPanel operationsPanel = new JPanel(new BorderLayout());
         operationsPanel.add(searchTreePanel, BorderLayout.CENTER);
-        operationsPanel.setBackground(Color.WHITE);
 
         inOut.setTopComponent(inputPanel);
         inOut.setBottomComponent(outputPanel);
@@ -232,8 +231,13 @@ public class RecipePanel extends JPanel implements ChangeListener {
         JPanel activeOperationsPanel = new JPanel(new BorderLayout());
         JPanel controlsPanel = new JPanel(new WrapLayout(FlowLayout.LEFT, 5, 5));
 
-        inactiveWarning = new JLabel(this.operation.toString() + " Operations currently inactive!");
-        inactiveWarning.setForeground(Color.RED);
+        inactiveWarning = new JLabel(this.operation.toString() + " Operations currently inactive!") {
+            @Override
+            public void updateUI() {
+                super.updateUI();
+                setForeground(ThemeColors.warning());
+            }
+        };
         inactiveWarning.setFont(inactiveWarning.getFont().deriveFont(inactiveWarning.getFont().getStyle() | Font.BOLD));
         if(!this.operation.equals(BurpOperation.FORMAT))
             controlsPanel.add(inactiveWarning);
@@ -370,7 +374,6 @@ public class RecipePanel extends JPanel implements ChangeListener {
         gbc.weightx = 1;
         gbc.weighty = 1;
         JPanel dummyPanel = new JPanel();
-        dummyPanel.setBackground(Color.YELLOW);
 
         recipeStepPanelConstraints = new GridBagConstraints();
         recipeStepPanelConstraints.gridheight = GridBagConstraints.REMAINDER;

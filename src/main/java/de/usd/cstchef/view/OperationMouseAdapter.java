@@ -21,6 +21,7 @@ import javax.swing.SwingUtilities;
 
 import de.usd.cstchef.operations.Operation;
 import de.usd.cstchef.operations.Operation.OperationInfos;
+import de.usd.cstchef.view.ui.ThemeColors;
 
 /*
  * Based on:
@@ -71,10 +72,10 @@ public abstract class OperationMouseAdapter extends MouseAdapter {
         Box previewBox = Box.createHorizontalBox();
         previewBox.setOpaque(true);
         previewBox.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        previewBox.setBackground(new Color(127, 237, 247, 255));
+        previewBox.setBackground(ThemeColors.tabBackground(true, false));
 
         JLabel previewLbl = new JLabel(title);
-        previewLbl.setForeground(new Color(58, 135, 173));
+        previewLbl.setForeground(javax.swing.UIManager.getColor("Label.foreground"));
 
         previewBox.add(previewLbl);
         return previewBox;

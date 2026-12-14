@@ -96,7 +96,7 @@ public class ButtonTabComponent extends JPanel {
             int size = 17;
             setPreferredSize(new Dimension(size, size));
             setToolTipText("Close this tab");
-            setIcon(new ImageIcon(ButtonTabComponent.class.getResource("/closeRecipePanel.png")));
+            setIcon(ThemeColors.icon(ButtonTabComponent.class.getResource("/closeRecipePanel.png")));
             setUI(new BasicButtonUI());
             setContentAreaFilled(false);
             setFocusable(false);
@@ -127,7 +127,7 @@ public class ButtonTabComponent extends JPanel {
             int size = 17;
             setPreferredSize(new Dimension(size, size));
             setToolTipText("Add new tab");
-            setIcon(new ImageIcon(ButtonTabComponent.class.getResource("/addRecipePanel.png")));
+            setIcon(ThemeColors.icon(ButtonTabComponent.class.getResource("/addRecipePanel.png")));
             setUI(new BasicButtonUI());
             setContentAreaFilled(false);
             setFocusable(false);
