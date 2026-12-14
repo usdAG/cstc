@@ -12,7 +12,6 @@ import de.usd.cstchef.view.RequestFilterDialog;
 import de.usd.cstchef.view.View;
 import de.usd.cstchef.view.filter.FilterState;
 import de.usd.cstchef.view.filter.FilterState.BurpOperation;
-import de.usd.cstchef.view.ui.ButtonTabComponent;
 
 public class BurpExtender implements BurpExtension {
 
@@ -131,8 +130,7 @@ public class BurpExtender implements BurpExtension {
                 }
             }
 
-            ButtonTabComponent.updateIndexOfLastComp(view.getNumOfRecipePanels() - 1);
-            view.setupTabButtonsAfterRestore();
+            view.restoreDefaultRecipePanelIds(persistence.getStringList("defaultRecipePanelIds"));
         } catch (Exception e) {
             Logger.getInstance().log(
                     "Could not restore all recipe panels. If this is the first time using CSTC in a project, you can ignore this message.");

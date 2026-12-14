@@ -8,6 +8,7 @@ This document serves as a written introduction to the Cyber Security Transformat
 <img src="media/introduction/fig01-overview.png" width="75%" height="75%">
 
 The UI can be divided into three functional areas.<br>
+Recipe tabs can be reordered by dragging their title with the left mouse button and releasing it at the desired insertion position. A vertical marker shows the insertion gap before or after a tab, depending on which half of its title the pointer is over; releasing outside the tab bar cancels the move. This applies to the three standard tabs and all user-created tabs. The standard tabs cannot be closed, regardless of their position. The tab order is saved with the Burp project in Burp Suite Professional.<br>
 On the far left **(1)** is the area for selecting operations, grouped categorically. These are added to the recipe in the appropriate lane via click-and-drag. There is a search bar above the operations tree for quick access.<br>
 The recipe panel is located in the middle **(2)**. This is made up of up to 10 lanes, whereby the operations are applied in the order from top to bottom and left to right. Each lane works anew on the input sent to the CSTC. This makes it possible to carry out several transformations on the same input.<br>
 Finally, the selection area on the right **(3)** provides an overview of the initial development of a recipe and is used for debugging a recipe. The input to be worked with is shown in the upper area, and the lower area shows the result after the recipe has been applied.

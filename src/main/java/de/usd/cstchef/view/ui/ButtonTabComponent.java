@@ -19,11 +19,7 @@ import java.awt.event.*;
 public class ButtonTabComponent extends JPanel {
     private View view;
     private JTabbedPane pane;
-    public static int indexOfLastComp = 2;
-
-    private static JPopupMenu popup = new JPopupMenu();
-    private static JMenuItem outgoingItem = new JMenuItem("Outgoing Requests");
-    private static JMenuItem incomingItem = new JMenuItem("Incoming Responses");
+    private final JPopupMenu popup = new JPopupMenu();
 
 
     public ButtonTabComponent(View view, ButtonType buttonType, String title) {
@@ -34,23 +30,35 @@ public class ButtonTabComponent extends JPanel {
         setOpaque(false);
 
         JLabel label = new JLabel(title);
-        label.addMouseListener(new TabMouseAdapter() {
-
+        label.setToolTipText("Double-click to rename; drag to reorder this tab");
+        TabMouseAdapter labelMouseAdapter = new TabMouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
                 super.mouseClicked(e);
                 int index = pane.indexOfTabComponent(ButtonTabComponent.this);
-                if(e.getClickCount() == 2) {
+                if(SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 2 && index >= 0) {
                     String newName = JOptionPane.showInputDialog(
                             BurpUtils.getInstance().getApi().userInterface().swingUtils().suiteFrame(), "New name: ");
                     if(newName != null && !newName.isBlank()) {
                         view.getRecipePanelAtIndex(index).setRecipeName(newName);
+                        pane.setTitleAt(index, newName);
                         label.setText(newName);
                         view.saveRecipePanelChanges();
                     }
                 }
             }
-        });
+        };
+        label.addMouseListener(labelMouseAdapter);
+        label.addMouseMotionListener(labelMouseAdapter);
+        TabMouseAdapter headerMouseAdapter = new TabMouseAdapter();
+        addMouseListener(headerMouseAdapter);
+        addMouseMotionListener(headerMouseAdapter);
+        JMenuItem outgoingItem = new JMenuItem("Outgoing Requests");
+        outgoingItem.addActionListener(e -> addRecipePanel(BurpOperation.OUTGOING));
+        JMenuItem incomingItem = new JMenuItem("Incoming Responses");
+        incomingItem.addActionListener(e -> addRecipePanel(BurpOperation.INCOMING));
+        popup.add(outgoingItem);
+        popup.add(incomingItem);
 
         //add more space between the label and the button
         label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 15));
@@ -76,50 +84,11 @@ public class ButtonTabComponent extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(2, 0, 0, 0));
     }
 
-    public static void updateIndexOfLastComp(int i) {
-        indexOfLastComp = i;
-    }
-
-    public static void initPopUpMenu(View view, JTabbedPane tabbedPane) {
-        AbstractAction outgoingListener = new AbstractAction() {
-
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                RecipePanel newRecipePanel = new RecipePanel(BurpOperation.OUTGOING, "Recipe " + (indexOfLastComp + 2));
-                newRecipePanel.disableAutobakeIfFilterActive();
-                view.addRecipePanel(newRecipePanel);
-                if(indexOfLastComp > 2) view.initTabButton(indexOfLastComp, ButtonType.CLOSE, view.getRecipePanelAtIndex(indexOfLastComp).getRecipeName());
-                else view.initTabButton(indexOfLastComp, ButtonType.NONE, view.getRecipePanelAtIndex(indexOfLastComp).getRecipeName());
-                indexOfLastComp += 1;
-                tabbedPane.add(newRecipePanel.getRecipeName(), newRecipePanel);
-                view.initTabButton(indexOfLastComp, ButtonType.CLOSEANDADD, view.getRecipePanelAtIndex(indexOfLastComp).getRecipeName());
-                tabbedPane.setBackgroundAt(indexOfLastComp, view.getColor(BurpOperation.OUTGOING));
-                view.saveRecipePanelChanges();
-            }
-            
-        };
-
-        AbstractAction incomingListener = new AbstractAction() {
-
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                RecipePanel newRecipePanel = new RecipePanel(BurpOperation.INCOMING, "Recipe " + (indexOfLastComp + 2));
-                newRecipePanel.disableAutobakeIfFilterActive();
-                view.addRecipePanel(newRecipePanel);
-                if(indexOfLastComp > 2) view.initTabButton(indexOfLastComp, ButtonType.CLOSE, view.getRecipePanelAtIndex(indexOfLastComp).getRecipeName());
-                else view.initTabButton(indexOfLastComp, ButtonType.NONE, view.getRecipePanelAtIndex(indexOfLastComp).getRecipeName());
-                indexOfLastComp += 1;
-                tabbedPane.add(newRecipePanel.getRecipeName(), newRecipePanel);
-                view.initTabButton(indexOfLastComp, ButtonType.CLOSEANDADD, view.getRecipePanelAtIndex(indexOfLastComp).getRecipeName());
-                tabbedPane.setBackgroundAt(indexOfLastComp, view.getColor(BurpOperation.INCOMING));
-                view.saveRecipePanelChanges();
-            }
-            
-        };
-        outgoingItem.addActionListener(outgoingListener);
-        incomingItem.addActionListener(incomingListener);
-        popup.add(outgoingItem);
-        popup.add(incomingItem);
+    private void addRecipePanel(BurpOperation operation) {
+        RecipePanel panel = new RecipePanel(operation, "Recipe " + (view.getNumOfRecipePanels() + 1));
+        panel.disableAutobakeIfFilterActive();
+        view.addRecipePanel(panel);
+        view.saveRecipePanelChanges();
     }
 
     private class CloseButton extends JButton implements ActionListener {
@@ -141,13 +110,7 @@ public class ButtonTabComponent extends JPanel {
         public void actionPerformed(ActionEvent e) {
             int i = pane.indexOfTabComponent(ButtonTabComponent.this);
             
-            if(i > 2) {
-                if(i == indexOfLastComp) {
-                    if(i > 3) view.initTabButton(indexOfLastComp - 1, ButtonType.CLOSEANDADD, view.getRecipePanelAtIndex(indexOfLastComp - 1).getRecipeName());
-                    else view.initTabButton(indexOfLastComp - 1, ButtonType.ADD, view.getRecipePanelAtIndex(indexOfLastComp - 1).getRecipeName());
-                }
-                indexOfLastComp--;
-                pane.remove(i);
+            if(i >= 0 && view.isRecipePanelCloseable(i)) {
                 view.removeRecipePanel(i);
                 view.saveRecipePanelChanges();
             }
@@ -202,7 +165,7 @@ public class ButtonTabComponent extends JPanel {
         }
     };
 
-    private final static MouseListener addButtonMouseListener = new MouseAdapter() {
+    private final MouseListener addButtonMouseListener = new MouseAdapter() {
         public void mouseEntered(MouseEvent e) {
             Component component = e.getComponent();
             if (component instanceof AbstractButton) {
@@ -224,7 +187,16 @@ public class ButtonTabComponent extends JPanel {
         }
     };
 
-    static class TabMouseAdapter implements MouseListener {
+    static class TabMouseAdapter extends MouseAdapter {
+        @Override
+        public void mouseDragged(MouseEvent e) {
+            redispatch(e);
+        }
+
+        @Override
+        public void mouseMoved(MouseEvent e) {
+            redispatch(e);
+        }
     
         @Override
         public void mouseClicked(MouseEvent e) {

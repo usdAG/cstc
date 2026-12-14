@@ -2,8 +2,11 @@ package de.usd.cstchef.view;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.security.Security;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
@@ -29,12 +32,15 @@ import de.usd.cstchef.view.filter.FilterState.BurpOperation;
 import de.usd.cstchef.view.ui.ButtonTabComponent;
 import de.usd.cstchef.view.ui.ButtonType;
 import de.usd.cstchef.view.ui.NotificationMenu;
+import de.usd.cstchef.view.ui.TabDragListener;
+import de.usd.cstchef.view.ui.RecipeTabbedPane;
 
 public class View extends JPanel {
 
     private final List<RecipePanel> recipePanels = new CopyOnWriteArrayList<RecipePanel>();
+    private final Set<String> defaultRecipePanelIds = new HashSet<>();
 
-    private JTabbedPane tabbedPane = new JTabbedPane();
+    private JTabbedPane tabbedPane = new RecipeTabbedPane();
 
     private String[] recipePanelNames = { "Outgoing Requests", "Incoming Responses", "Formatting" };
 
@@ -54,17 +60,20 @@ public class View extends JPanel {
         recipePanels.add(new RecipePanel(BurpOperation.OUTGOING, recipePanelNames[0]));
         recipePanels.add(new RecipePanel(BurpOperation.INCOMING, recipePanelNames[1]));
         recipePanels.add(new RecipePanel(BurpOperation.FORMAT, recipePanelNames[2]));
+        for (RecipePanel panel : recipePanels) {
+            defaultRecipePanelIds.add(panel.getPersistenceId());
+        }
 
         
-        ButtonTabComponent.initPopUpMenu(this, tabbedPane);
+        TabDragListener tabDragListener = new TabDragListener(this);
+        tabbedPane.addMouseListener(tabDragListener);
+        tabbedPane.addMouseMotionListener(tabDragListener);
 
         for(int i = 0; i < 3; i++) {
             tabbedPane.add(recipePanels.get(i).getRecipeName(), recipePanels.get(i));
         }
 
-        initTabButton(0, ButtonType.NONE, recipePanelNames[0]);
-        initTabButton(1, ButtonType.NONE, recipePanelNames[1]);
-        initTabButton(2, ButtonType.ADD, recipePanelNames[2]);
+        setupTabButtonsAfterRestore();
         
         tabbedPane.setBackgroundAt(0, getColor(BurpOperation.OUTGOING));
         tabbedPane.setBackgroundAt(1, getColor(BurpOperation.INCOMING));
@@ -97,20 +106,60 @@ public class View extends JPanel {
     }
 
     public void setupTabButtonsAfterRestore() {
-        for(int i = recipePanels.size() - 1; i >= 0; i--) {
-            if(i == recipePanels.size() - 1) {
-                if(i == 2) {
-                    initTabButton(i, ButtonType.ADD, recipePanels.get(i).getRecipeName());
-                    return;
-                }
-                else {
-                    initTabButton(i, ButtonType.CLOSEANDADD, recipePanels.get(i).getRecipeName());
-                }
-            }
-            else if(i > 2) {
-                initTabButton(i, ButtonType.CLOSE, recipePanels.get(i).getRecipeName());
+        for(int i = 0; i < recipePanels.size(); i++) {
+            boolean closeable = isRecipePanelCloseable(i);
+            boolean last = i == recipePanels.size() - 1;
+            ButtonType type = last ? (closeable ? ButtonType.CLOSEANDADD : ButtonType.ADD)
+                    : (closeable ? ButtonType.CLOSE : ButtonType.NONE);
+            initTabButton(i, type, recipePanels.get(i).getRecipeName());
+        }
+    }
+
+    public boolean isRecipePanelCloseable(int index) {
+        return !defaultRecipePanelIds.contains(recipePanels.get(index).getPersistenceId());
+    }
+
+    public void restoreDefaultRecipePanelIds(List<String> ids) {
+        defaultRecipePanelIds.clear();
+        if (ids != null) {
+            defaultRecipePanelIds.addAll(ids);
+        } else {
+            // Older projects always stored the three standard panels first.
+            for (int i = 0; i < Math.min(3, recipePanels.size()); i++) {
+                defaultRecipePanelIds.add(recipePanels.get(i).getPersistenceId());
             }
         }
+        setupTabButtonsAfterRestore();
+    }
+
+    public RecipePanel getFormattingRecipePanel() {
+        return recipePanels.stream().filter(panel -> panel.getOperation() == BurpOperation.FORMAT)
+                .findFirst().orElseThrow(() -> new IllegalStateException("No formatting panel available"));
+    }
+
+    public void moveRecipePanel(int fromIndex, int toIndex) {
+        if (fromIndex < 0 || toIndex < 0 || fromIndex >= recipePanels.size()
+                || toIndex >= recipePanels.size() || fromIndex == toIndex) {
+            return;
+        }
+        Component selected = tabbedPane.getSelectedComponent();
+        RecipePanel panel = recipePanels.get(fromIndex);
+        String tooltip = tabbedPane.getToolTipTextAt(fromIndex);
+        Color foreground = tabbedPane.getForegroundAt(fromIndex);
+        Color background = tabbedPane.getBackgroundAt(fromIndex);
+        javax.swing.Icon icon = tabbedPane.getIconAt(fromIndex);
+        boolean enabled = tabbedPane.isEnabledAt(fromIndex);
+        recipePanels.remove(fromIndex);
+        recipePanels.add(toIndex, panel);
+        tabbedPane.removeTabAt(fromIndex);
+        tabbedPane.insertTab(panel.getRecipeName(), icon, panel, tooltip, toIndex);
+        tabbedPane.setForegroundAt(toIndex, foreground);
+        tabbedPane.setBackgroundAt(toIndex, background);
+        tabbedPane.setEnabledAt(toIndex, enabled);
+        setupTabButtonsAfterRestore();
+        tabbedPane.setSelectedComponent(selected);
+        RequestFilterDialog.getInstance().updateFilterSettings();
+        saveRecipePanelChanges();
     }
 
     public void clearRecipePanels() {
@@ -119,12 +168,18 @@ public class View extends JPanel {
             BurpUtils.getInstance().getFilterState().removeRecipePanel(recipePanel.getRecipeName(), recipePanel.getOperation());
         }
         recipePanels.clear();
+        defaultRecipePanelIds.clear();
         tabbedPane.removeAll();
         RequestFilterDialog.getInstance().updateFilterSettings();
     }
 
     public void removeRecipePanel(int i) {
+        if (!isRecipePanelCloseable(i)) {
+            return;
+        }
         RecipePanel recipePanel = recipePanels.remove(i);
+        tabbedPane.removeTabAt(i);
+        setupTabButtonsAfterRestore();
         recipePanel.dispose();
         BurpUtils.getInstance().getFilterState().removeRecipePanel(recipePanel.getRecipeName(), recipePanel.getOperation());
         RequestFilterDialog.getInstance().updateFilterSettings();
@@ -137,6 +192,7 @@ public class View extends JPanel {
         tabbedPane.add(recipePanel.getRecipeName(), recipePanel);
 
         tabbedPane.setBackgroundAt(recipePanels.size() - 1, getColor(recipePanel.getOperation()));
+        setupTabButtonsAfterRestore();
         RequestFilterDialog.getInstance().updateFilterSettings();
         updateInactiveWarnings();
     }
@@ -217,6 +273,9 @@ public class View extends JPanel {
                 listOfRecipePanels.add(getRecipePanelAtIndex(i).getPersistenceId());
             }
             savedState.setStringList("listOfRecipePanels", listOfRecipePanels);
+            PersistedList<String> defaultIds = PersistedList.persistedStringList();
+            defaultIds.addAll(defaultRecipePanelIds);
+            savedState.setStringList("defaultRecipePanelIds", defaultIds);
         }
     }
 
