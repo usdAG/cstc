@@ -30,10 +30,12 @@ import burp.api.montoya.ui.hotkey.HotKey;
 import de.usd.cstchef.view.filter.FilterState;
 import de.usd.cstchef.view.filter.FilterState.BurpOperation;
 import de.usd.cstchef.view.ui.ButtonTabComponent;
+import de.usd.cstchef.view.ui.AddRecipePanelButton;
 import de.usd.cstchef.view.ui.ButtonType;
 import de.usd.cstchef.view.ui.NotificationMenu;
 import de.usd.cstchef.view.ui.TabDragListener;
 import de.usd.cstchef.view.ui.RecipeTabbedPane;
+import de.usd.cstchef.view.ui.RecipeTabsPanel;
 import de.usd.cstchef.view.ui.ThemeColors;
 
 public class View extends JPanel {
@@ -55,7 +57,6 @@ public class View extends JPanel {
         Security.addProvider(new BouncyCastleProvider());
 
         this.setLayout(new BorderLayout());
-        //JTabbedPane tabbedPane = new JTabbedPane();
 
         recipePanels.add(new RecipePanel(BurpOperation.OUTGOING, recipePanelNames[0]));
         recipePanels.add(new RecipePanel(BurpOperation.INCOMING, recipePanelNames[1]));
@@ -78,7 +79,13 @@ public class View extends JPanel {
         tabbedPane.setBackgroundAt(0, getColor(BurpOperation.OUTGOING));
         tabbedPane.setBackgroundAt(1, getColor(BurpOperation.INCOMING));
 
-        this.add(tabbedPane);
+        AddRecipePanelButton addButton = new AddRecipePanelButton(operation -> {
+            RecipePanel panel = new RecipePanel(operation, "Recipe " + (getNumOfRecipePanels() + 1));
+            panel.disableAutobakeIfFilterActive();
+            addRecipePanel(panel);
+            saveRecipePanelChanges();
+        });
+        this.add(new RecipeTabsPanel(tabbedPane, addButton), BorderLayout.CENTER);
 
         Object[] options = { "Close" };
         JMenuItem openFilterDialogItem = new JMenuItem("Filter Dialog");
@@ -107,9 +114,7 @@ public class View extends JPanel {
     public void setupTabButtonsAfterRestore() {
         for(int i = 0; i < recipePanels.size(); i++) {
             boolean closeable = isRecipePanelCloseable(i);
-            boolean last = i == recipePanels.size() - 1;
-            ButtonType type = last ? (closeable ? ButtonType.CLOSEANDADD : ButtonType.ADD)
-                    : (closeable ? ButtonType.CLOSE : ButtonType.NONE);
+            ButtonType type = closeable ? ButtonType.CLOSE : ButtonType.NONE;
             initTabButton(i, type, recipePanels.get(i).getRecipeName());
         }
     }
