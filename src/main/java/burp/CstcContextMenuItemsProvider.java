@@ -17,6 +17,7 @@ import burp.api.montoya.MontoyaApi;
 import burp.api.montoya.ui.contextmenu.ContextMenuEvent;
 import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider;
 import de.usd.cstchef.Utils.MessageType;
+import de.usd.cstchef.view.RecipePanel;
 import de.usd.cstchef.view.View;
 import de.usd.cstchef.view.filter.FilterState.BurpOperation;
 
@@ -96,10 +97,28 @@ public class CstcContextMenuItemsProvider implements ContextMenuItemsProvider {
             }
         }
         
+        outgoingMenu.addSeparator();
+        outgoingMenu.add(createNewRecipePanelItem(event, BurpOperation.OUTGOING, MessageType.REQUEST));
+        incomingMenu.addSeparator();
+        incomingMenu.add(createNewRecipePanelItem(event, BurpOperation.INCOMING, MessageType.RESPONSE));
+
         menuItems.add(outgoingMenu);
         menuItems.add(incomingMenu);
 
         return menuItems;
+    }
+
+    private JMenuItem createNewRecipePanelItem(ContextMenuEvent event, BurpOperation operation, MessageType messageType) {
+        JMenuItem item = new JMenuItem("New Recipe Panel");
+        item.addActionListener(e -> {
+            RecipePanel panel = view.createRecipePanel(operation);
+            panel.setFormatMessage(event.messageEditorRequestResponse().isPresent()
+                    ? event.messageEditorRequestResponse().get().requestResponse()
+                    : event.selectedRequestResponses().get(0), messageType);
+            view.getTabbedPane().setSelectedComponent(panel);
+            highlightExtensionName();
+        });
+        return item;
     }
 
     private void highlightExtensionName() {

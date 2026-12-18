@@ -79,12 +79,7 @@ public class View extends JPanel {
         tabbedPane.setBackgroundAt(0, getColor(BurpOperation.OUTGOING));
         tabbedPane.setBackgroundAt(1, getColor(BurpOperation.INCOMING));
 
-        AddRecipePanelButton addButton = new AddRecipePanelButton(operation -> {
-            RecipePanel panel = new RecipePanel(operation, "Recipe " + (getNumOfRecipePanels() + 1));
-            panel.disableAutobakeIfFilterActive();
-            addRecipePanel(panel);
-            saveRecipePanelChanges();
-        });
+        AddRecipePanelButton addButton = new AddRecipePanelButton(this::createRecipePanel);
         this.add(new RecipeTabsPanel(tabbedPane, addButton), BorderLayout.CENTER);
 
         Object[] options = { "Close" };
@@ -188,6 +183,20 @@ public class View extends JPanel {
         BurpUtils.getInstance().getFilterState().removeRecipePanel(recipePanel.getRecipeName(), recipePanel.getOperation());
         RequestFilterDialog.getInstance().updateFilterSettings();
         updateInactiveWarnings();
+    }
+
+    public RecipePanel createRecipePanel(BurpOperation operation) {
+        int number = getNumOfRecipePanels() + 1;
+        String name = "Recipe " + number;
+        Set<String> names = recipePanels.stream().map(RecipePanel::getRecipeName).collect(Collectors.toSet());
+        while (names.contains(name)) {
+            name = "Recipe " + ++number;
+        }
+        RecipePanel panel = new RecipePanel(operation, name);
+        panel.disableAutobakeIfFilterActive();
+        addRecipePanel(panel);
+        saveRecipePanelChanges();
+        return panel;
     }
 
     public void addRecipePanel(RecipePanel recipePanel) {

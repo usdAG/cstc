@@ -705,12 +705,18 @@ public class RecipePanel extends JPanel implements ChangeListener {
     }
 
     public void setFormatMessage(HttpRequestResponse requestResponse, MessageType messageType){
-        ByteArray message;
+        ByteArray message = null;
         if(messageType == MessageType.REQUEST){
-            message = requestResponse.request().toByteArray();
+            HttpRequest request = requestResponse.request();
+            if(request != null) {
+                message = request.toByteArray();
+            }
         }
         else{
-            message = requestResponse.response().toByteArray();
+            HttpResponse response = requestResponse.response();
+            if(response != null) {
+                message = response.toByteArray();
+            }
         }
         if(message == null){
             message = ByteArray.byteArray("Message could not be parsed as a request or response.");
