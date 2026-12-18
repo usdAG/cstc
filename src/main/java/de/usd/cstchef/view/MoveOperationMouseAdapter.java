@@ -110,9 +110,14 @@ public class MoveOperationMouseAdapter extends OperationMouseAdapter {
     @Override
     protected Operation getDraggedOperation(int x, int y) {
         Component comp = this.source.getComponentAt(x, y);
+        // Free lane space may resolve to the filler or the operations panel itself.
+        // Never detach either of them when a drag gesture starts.
+        if (!(comp instanceof Operation)) {
+            return null;
+        }
         comp.getParent().remove(comp);
 
-        return comp instanceof Operation ? (Operation) comp : null;
+        return (Operation) comp;
     }
 
 
