@@ -744,7 +744,7 @@ public class RecipePanel extends JPanel implements ChangeListener {
             ObjectMapper mapper = new ObjectMapper();
             JsonNode rootNode = mapper.readTree(jsonState);
             JsonNode stepNodes;
-            JsonNode versionNode;
+            String sourceRecipeName = null;
 
             // check if "version" ObjectNode is there (since 1.3.2)
             if(rootNode.get(0) != null && rootNode.get(0).get("version") == null) {
@@ -753,7 +753,10 @@ public class RecipePanel extends JPanel implements ChangeListener {
             }
             else {
                 // currently 1.3.2
-                versionNode = rootNode.get(0);
+                JsonNode versionNode = rootNode.get(0);
+                if (versionNode.hasNonNull("recipe_name")) {
+                    sourceRecipeName = versionNode.get("recipe_name").asText();
+                }
                 stepNodes = rootNode.get(1);
             }
 
@@ -797,6 +800,8 @@ public class RecipePanel extends JPanel implements ChangeListener {
                     JsonNode operationNode = operationNodes.get(i);
                     String operation = operationNode.get("operation").asText();
                     Map<String, Object> parameters =  mapper.convertValue(operationNode.get("parameters"), Map.class);
+                    parameters = RecipeVariableReferences.rebind(parameters, operation,
+                            sourceRecipeName, this.recipeName, stepNodes.size());
                     Class<Operation> cls = (Class<Operation>) Class.forName(operation);
 
                     // check if it is an operation
@@ -878,6 +883,7 @@ public class RecipePanel extends JPanel implements ChangeListener {
         String version = properties.getProperty("version");
 
         versionNode.put("version", version);
+        versionNode.put("recipe_name", this.recipeName);
 
         rootNode.add(versionNode);
         rootNode.add(stepsNode);
